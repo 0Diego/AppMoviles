@@ -1,0 +1,210 @@
+import{useRouter} from 'expo-router';
+import{useCallback, useEffect,useState} from 'react';
+import{ ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View} from 'react-native';
+import{ CardItem} from '../types/CardItem';
+import Card from '@/components/ui/card';
+
+
+interface ApiProduct {
+  id: number;
+  title: string;
+  description: string;
+  image: string;
+}
+
+const adaptProductsToCardItems = (p: ApiProduct): CardItem=> {
+  return {
+    id: String(p.id),
+    title: p.title,
+    description: p.description,
+    image: p.image,
+  };
+};
+
+const API_URL = 'https://fakestoreapi.com/products';
+
+export default function HomeScreen() {
+  const router = useRouter();     
+  const [cards, setCards] = useState< CardItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const fetCards = useCallback(async () => {
+    try {
+      setError(null);
+      const response= await fetch(API_URL);
+      if (!response.ok) {
+        throw new Error('Error http: ${response.status}');
+      }
+      const data: ApiProduct[] = await response.json();
+        setCards(data.map(adaptProductsToCardItems));
+      }catch (err) {
+        setError(err instanceof Error ? err.message : 'Error desconocido');
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    
+    }, []);
+
+useEffect(() => {
+    fetCards();
+}, [fetCards]);
+
+const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    fetCards();
+}, [fetCards]);
+
+if (loading) {
+  return (
+    <View style={styles.centered}>
+    <ActivityIndicator size="large" color="#333" />
+    <Text style={styles.message}>Cargando productos...</Text>
+  </View>
+  );
+}
+if (error) {
+  return (
+    <View style={styles.centered}>
+      <Text style={styles.errorText}>Error: {error}</Text>
+      <Pressable onPress={fetCards} style={styles.button}>
+        <Text style={styles.retryText}>Reintentar</Text>
+      </Pressable>
+    </View>
+  );
+}
+return (
+    <FlatList
+    style={styles.container}
+      data={cards}
+      keyExtractor={(item) => item.id}
+      contentContainerStyle={styles.listContent}
+      showsVerticalScrollIndicator={false}
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      ListEmptyComponent={() => ( 
+          <Text style={styles.message}>No hay productos disponibles.</Text>)
+        }
+      renderItem={({ item }) => (
+        <Card
+          title={item.title}
+          image={item.image}
+          description={item.description}
+          onPress={() => router.push({ pathname: '/details', params: { item: JSON.stringify(item) } })}
+        />
+      )}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#05070A", 
+    paddingHorizontal: 16,
+    paddingTop: 20, 
+  },
+  listContent: {
+    padding: 16,
+  },
+  centered: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  message: {
+    fontSize: 16,
+    color: '#666',
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  errorText: {
+    fontSize: 16,
+    color: 'red',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  button: {
+    backgroundColor: '#007BFF',
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 5,
+  },
+  retryText: {
+    color: '#fff',
+    fontSize: 16,
+  },
+});
+achu
+
+
+
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { Alert, Button, StyleSheet, TextInput, View } from "react-native";
+import {login} from '../utils/auth';
+import {saveToken} from '../utils/tokenStorage';
+
+
+export default function LoginScreen(){
+  const [username,setUsername]=useState('');
+  const[password, setPassword]= useState('');
+  const router=useRouter();
+
+  const handleLogin= async ()=>{
+    try{
+      const token = await login(username,password);
+      await saveToken(token);
+      router.replace('/');
+    }catch (error){
+      Alert.alert('Error','Usuario o password incorrecto');
+    }
+  };
+
+  return(
+    <View style={styles.container}>
+      <TextInput
+      placeholder="Usuario"
+      value={username}
+      onChangeText={setUsername}
+      style={styles.input}
+      autoCapitalize="none"
+      />
+      <TextInput
+      placeholder="Password"
+      value={password}
+      onChangeText={setPassword}
+      style={styles.input}
+      autoCapitalize="none"
+      />
+      <Button title="Iniciar sesion" onPress={handleLogin}/>
+    
+      </View>
+  );
+}
+const styles= StyleSheet.create({
+container: {flex : 1, justifyContent: 'center', padding: 24},
+input:{
+borderWidth: 1,
+borderColor: '#ccc',
+borderRadius: 8,
+padding: 12,
+marginBottom: 16,
+
+},
+
+});
+
+
+
+
+
+
+
+
+
+
+

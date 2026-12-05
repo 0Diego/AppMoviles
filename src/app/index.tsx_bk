@@ -1,0 +1,77 @@
+import { ScrollView } from 'react-native';
+import Card from '@/components/ui/card';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import{useRouter} from 'expo-router'
+import{CardItem} from '@/types/CardItem'
+import {FlatList, StyleSheet} from 'react-native'
+
+
+
+const API_URL = 'https://fakestoreapi.com/products?limit=10'; 
+
+
+const MOCK_DATA: CardItem[] = [
+    {
+        id: '1',
+        title: 'Card Title 1',
+        image: require('@/assets/images/e.jpg'),
+        description: 'Macaco 1',
+    },
+    {
+        id: '2',
+        title: 'Card Title 2',
+        image: require('@/assets/images/a.png'),
+        description: 'Macaco 2',
+    },
+    {
+        id: '3',
+        title: 'Card Title 3',
+        image: require('@/assets/images/a.png'),
+        description: 'Macaco 3',
+    },
+    {
+        id: '4',
+        title: 'Card Title 4',
+        image: require('@/assets/images/a.png'),
+        description: 'Macaco 4',
+    },
+    {
+        id: '5',
+        title: 'Card Title 5',
+        image: require('@/assets/images/a.png'),
+        description: 'Macaco 5',
+    },
+];
+
+export default function HomeScreen() {
+  const router = useRouter();
+
+  return (
+    <FlatList
+      data={MOCK_DATA}
+      keyExtractor={(item) => item.id}
+      contentContainerStyle={styles.listContent}
+      renderItem={({ item }) => (
+        <Card
+          title={item.title}
+          image={item.image}
+          description={item.description}
+          onPress={() => router.push({ pathname: '/details', params: { item: JSON.stringify(item) } })}
+        />
+      )}
+    />
+  );
+}
+
+const styles = {
+    container: {
+        flex: 1,
+        backgroundColor: '#151d20',
+        padding: 16,
+  },
+  listContent: {
+    padding: 16,
+    backgroundColor: '#151d20',
+    },
+};
+

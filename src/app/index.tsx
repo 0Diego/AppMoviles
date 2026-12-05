@@ -1,98 +1,199 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import Card from '../components/ui/card';
+import { CardItem } from '../types/CardItem';
+import { deleteToken } from '../utils/tokenStorage';
+// 
+import { useFocusEffect } from 'expo-router';
+import { getCards } from '../../services/cards';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
+interface DummyProduct {
+  id: number;
+  title: string;
+  description: string;
+  thumbnail: string;
 }
 
+interface DummyResponse {
+  products: DummyProduct[];
+  total: number;
+  skip: number;
+  limit: number;
+}
+
+// const adaptProductToCardItem = (p: DummyProduct): CardItem => ({
+//   id: String(p.id),
+//   title: p.title,
+//   image: p.thumbnail,      
+//   description: p.description,
+// });
+
+
+//const API_URL = 'https://dummyjson.com/products?limit=10';
+
+
+
 export default function HomeScreen() {
+  const router = useRouter();
+  const [cards, setCards] = useState<CardItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleLogout = async () => {
+    await deleteToken();
+    router.replace('/(auth)/login');
+  };
+  
+  const fetchCards = useCallback(async () => {
+    try {
+      setError(null);
+      //const response = await fetch(API_URL);
+      const data = await getCards();
+      console.log('Data recibida en index:', data);
+      console.log('Array?:', Array.isArray(data));
+      console.log('Cantidad:', data?.length);
+      setCards(data);
+    
+      // if (!response.ok) throw new Error('Error HTTP: ${response.status}');
+      // // const data: ApiProduct[] = await response.json();
+      // //const data: DummyResponse = await response.json();
+
+      // // setCards(data.map(adaptProductToCardItem));
+      // const adapted = data.products.map(adaptProductToCardItem);
+      // setCards(adapted);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 
+        'Error desconocido');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  // useEffect(() => {
+
+  //   fetchCards();
+  // }, [fetchCards]);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchCards();
+    }, [fetchCards])
+  );
+  
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchCards();
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" color="#333" />
+        <Text style={styles.message}>Cargando tarjetas...</Text>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.centered}>
+        <Text style={styles.errorText}>{error}</Text>
+        <Pressable onPress={fetchCards} style={styles.retryButton}>
+          <Text style={styles.retryText}>Reintentar</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <>
+    <Pressable onPress={handleLogout} style={styles.logoutButton}>
+      <Text style={styles.logoutText}>Cerrar sesión</Text>
+    </Pressable>
+    <FlatList
+      data={cards}
+      keyExtractor={(item) => String(item.id)}  // String 
+      contentContainerStyle={styles.listContent}
+      showsVerticalScrollIndicator={false}
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      ListEmptyComponent={
+        <Text style={styles.message}>No hay tarjetas disponibles</Text>
+      }
+      renderItem={({ item }) => (
+        <Card
+          title={item.title}
+          image={item.image}
+          description={item.description}
+          onPress={() => {
+            console.log('ID:', { id: item.id, item });
+            router.push({
+              pathname: '/details',
+              params: { id: String(item.id) },   
+            });
+          }}
+        />
+      )}
+    />
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  centered: {
     flex: 1,
     justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    backgroundColor: '#f5f5f5',
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+  message: {
+    marginTop: 12,
+    fontSize: 16,
+    color: '#666',
   },
-  title: {
+  errorText: {
+    fontSize: 16,
+    color: '#c0392b',
+    marginBottom: 16,
     textAlign: 'center',
+    paddingHorizontal: 24,
   },
-  code: {
-    textTransform: 'uppercase',
+  retryButton: {
+    backgroundColor: '#333',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 8,
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  retryText: {
+    color: '#fff',
+    fontWeight: '600',
+  },
+  listContent: {
+    padding: 16,
+    gap: 16,
+  },
+  logoutButton: {
+    backgroundColor: '#c0392b',
+    paddingVertical: 12,
+    marginHorizontal: 16,
+    marginTop: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  logoutText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 16,
   },
 });
