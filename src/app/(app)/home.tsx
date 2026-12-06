@@ -1,32 +1,10 @@
-import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CardItem } from '../../types/CardItem';
 import Card from '@/components/ui/card';
+import { getCards } from '../../services/cards';
 import { deleteToken } from '../../utils/tokenStorage';
-
-interface DummyProduct {
-  id: number;
-  title: string;
-  description: string;
-  thumbnail: string;
-}
-
-interface DummyResponse {
-  products: DummyProduct[];
-  total: number;
-  skip: number;
-  limit: number;
-}
-
-const adaptProductsToCardItems = (p: DummyProduct): CardItem => ({
-  id: String(p.id),
-  title: p.title,
-  description: p.description,
-  image: p.thumbnail,
-});
-
-const API_URL = 'https://dummyjson.com/products?limit=10';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -40,15 +18,11 @@ export default function HomeScreen() {
     router.replace('/(auth)/login');
   };
 
-  const fetCards = useCallback(async () => {
+  const fetchCards = useCallback(async () => {
     try {
       setError(null);
-      const response = await fetch(API_URL);
-      if (!response.ok) {
-        throw new Error(`Error HTTP: ${response.status}`);
-      }
-      const data: DummyResponse = await response.json();
-      setCards(data.products.map(adaptProductsToCardItems));
+      const data = await getCards();
+      setCards(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error desconocido');
     } finally {
@@ -57,20 +31,22 @@ export default function HomeScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    fetCards();
-  }, [fetCards]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchCards();
+    }, [fetchCards])
+  );
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
-    fetCards();
-  }, [fetCards]);
+    fetchCards();
+  }, [fetchCards]);
 
   if (loading) {
     return (
       <View style={styles.centered}>
         <ActivityIndicator size="large" color="#007AFF" />
-        <Text style={styles.message}>Cargando productos...</Text>
+        <Text style={styles.message}>Cargando tarjetas...</Text>
       </View>
     );
   }
@@ -79,7 +55,7 @@ export default function HomeScreen() {
     return (
       <View style={styles.centered}>
         <Text style={styles.errorText}>Error: {error}</Text>
-        <Pressable onPress={fetCards} style={styles.button}>
+        <Pressable onPress={fetchCards} style={styles.button}>
           <Text style={styles.retryText}>Reintentar</Text>
         </Pressable>
       </View>
@@ -90,7 +66,7 @@ export default function HomeScreen() {
     <View style={styles.screenContainer}>
       <FlatList
         data={cards}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         refreshing={refreshing}
@@ -99,15 +75,20 @@ export default function HomeScreen() {
           <View style={styles.header}>
             <View>
               <Text style={styles.headerTitle}>Catálogo</Text>
-              <Text style={styles.headerSubtitle}>Explora los productos</Text>
+              <Text style={styles.headerSubtitle}>Explora las tarjetas</Text>
             </View>
-            <Pressable onPress={handleLogout} style={styles.logoutButton}>
-              <Text style={styles.logoutText}>Salir</Text>
-            </Pressable>
+            <View style={styles.headerActions}>
+              <Pressable onPress={() => router.push('/form')} style={styles.newButton}>
+                <Text style={styles.newButtonText}>Nueva</Text>
+              </Pressable>
+              <Pressable onPress={handleLogout} style={styles.logoutButton}>
+                <Text style={styles.logoutText}>Salir</Text>
+              </Pressable>
+            </View>
           </View>
         )}
         ListEmptyComponent={() => (
-          <Text style={styles.message}>No hay productos disponibles.</Text>
+          <Text style={styles.message}>No hay tarjetas disponibles.</Text>
         )}
         renderItem={({ item }) => (
           <Card
@@ -117,7 +98,7 @@ export default function HomeScreen() {
             onPress={() =>
               router.push({
                 pathname: '/details',
-                params: { item: JSON.stringify(item) },
+                params: { id: String(item.id) },
               })
             }
           />
@@ -159,6 +140,22 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 20,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  newButton: {
+    backgroundColor: '#2563eb',
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+  },
+  newButtonText: {
+    color: '#ffffff',
+    fontWeight: '600',
+    fontSize: 13,
   },
   logoutText: {
     color: '#dc2626',

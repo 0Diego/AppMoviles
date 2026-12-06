@@ -16,21 +16,29 @@ export default function LoginScreen() {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
     const router = useRouter();
 
     const handleLogin = async () => {
-        if (!username || !password) {
-            Alert.alert('Error', 'Completa todos los campos');
+        const cleanUsername = username.trim();
+        if (!cleanUsername || !password) {
+            const message = 'Completa todos los campos';
+            setError(message);
+            Alert.alert('Error', message);
             return;
         }
 
         try {
+            setError(null);
             setLoading(true);
-            const token = await login(username, password);
+            const token = await login(cleanUsername, password);
             await saveToken(token);
             router.replace('/home');
-        } catch {
-            Alert.alert('Error', 'Credenciales inválidas');
+        } catch (err) {
+            const message =
+                err instanceof Error ? err.message : 'No se pudo iniciar sesión';
+            setError(message);
+            Alert.alert('Error', message);
         } finally {
             setLoading(false);
         }
@@ -39,6 +47,7 @@ export default function LoginScreen() {
     return (
         <View style={styles.container}>
             <Text style={styles.title}>Iniciar sesión</Text>
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
             <TextInput
                 style={styles.input}
                 placeholder="Usuario"
@@ -102,5 +111,10 @@ const styles = StyleSheet.create({
         color: '#fff',
         fontWeight: '600',
         fontSize: 16,
+    },
+    errorText: {
+        color: '#dc2626',
+        textAlign: 'center',
+        fontSize: 14,
     },
 });

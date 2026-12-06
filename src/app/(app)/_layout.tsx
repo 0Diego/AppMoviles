@@ -1,19 +1,27 @@
-import { Redirect, Stack } from "expo-router";
+import { Redirect, Stack, usePathname } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { getToken } from "@/utils/tokenStorage";
 
 export default function AppLayout(){
+    const pathname = usePathname();
     const [checking, setChecking] = useState(true);
     const [isLoggedIn, setIsLoggedIn] = useState(false);
 
     useEffect(()=>{
+        let active = true;
+        setChecking(true);
         (async () => {
             const token = await getToken();
-            setIsLoggedIn(!!token);
-            setChecking(false);
+            if (active) {
+                setIsLoggedIn(!!token);
+                setChecking(false);
+            }
         })();
-    }, []);
+        return () => {
+            active = false;
+        };
+    }, [pathname]);
 
     if (checking){
         return(
@@ -31,6 +39,7 @@ export default function AppLayout(){
         <Stack>
             <Stack.Screen name="home" options={{title:'Tarjeta'}}/>
             <Stack.Screen name="details" options={{title: 'Details'}}/>
+            <Stack.Screen name="form" options={{title: 'Formulario'}}/>
         </Stack>
     )
 }

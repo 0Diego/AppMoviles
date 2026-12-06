@@ -12,11 +12,15 @@ export default function Card({ title, description, image, onPress }: CardProps) 
   return (
     <Pressable style={styles.card} onPress={onPress}>
       {/* Imagen a la izquierda mantenida en su tamaño sin recortes */}
-      <Image 
-        source={{ uri: image }} 
-        style={styles.image} 
-        resizeMode="contain" 
-      />
+      {image ? (
+        <Image
+          source={{ uri: image }}
+          style={styles.image}
+          resizeMode="contain"
+        />
+      ) : (
+        <View style={styles.image} />
+      )}
       
       {/* Contenedor del texto */}
       <View style={styles.content}>

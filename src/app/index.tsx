@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -9,38 +9,9 @@ import {
   View,
 } from 'react-native';
 import Card from '../components/ui/card';
+import { getCards } from '../services/cards';
 import { CardItem } from '../types/CardItem';
 import { deleteToken } from '../utils/tokenStorage';
-// 
-import { useFocusEffect } from 'expo-router';
-import { getCards } from '../../services/cards';
-
-
-interface DummyProduct {
-  id: number;
-  title: string;
-  description: string;
-  thumbnail: string;
-}
-
-interface DummyResponse {
-  products: DummyProduct[];
-  total: number;
-  skip: number;
-  limit: number;
-}
-
-// const adaptProductToCardItem = (p: DummyProduct): CardItem => ({
-//   id: String(p.id),
-//   title: p.title,
-//   image: p.thumbnail,      
-//   description: p.description,
-// });
-
-
-//const API_URL = 'https://dummyjson.com/products?limit=10';
-
-
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -57,20 +28,8 @@ export default function HomeScreen() {
   const fetchCards = useCallback(async () => {
     try {
       setError(null);
-      //const response = await fetch(API_URL);
       const data = await getCards();
-      console.log('Data recibida en index:', data);
-      console.log('Array?:', Array.isArray(data));
-      console.log('Cantidad:', data?.length);
       setCards(data);
-    
-      // if (!response.ok) throw new Error('Error HTTP: ${response.status}');
-      // // const data: ApiProduct[] = await response.json();
-      // //const data: DummyResponse = await response.json();
-
-      // // setCards(data.map(adaptProductToCardItem));
-      // const adapted = data.products.map(adaptProductToCardItem);
-      // setCards(adapted);
     } catch (err) {
       setError(err instanceof Error ? err.message : 
         'Error desconocido');
@@ -79,11 +38,6 @@ export default function HomeScreen() {
       setRefreshing(false);
     }
   }, []);
-
-  // useEffect(() => {
-
-  //   fetchCards();
-  // }, [fetchCards]);
 
   useFocusEffect(
     useCallback(() => {
